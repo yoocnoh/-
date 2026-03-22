@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>초록나무 가계부</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f0f2f7;--surface:#fff;--accent:#2c5fe3;--green:#1d8a3c;--red:#d63030;
+  --purple:#6941c6;--orange:#c27700;--text:#1a1a2e;--muted:#6b7280;
+  --border:#e5e7ef;--radius:14px;--shadow:0 1px 12px rgba(0,0,0,.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:'Noto Sans KR',-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+
+.hd{background:linear-gradient(135deg,#1a2755 0%,#2c4799 100%);color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 16px rgba(20,40,100,.3)}
+.hd-l{display:flex;align-items:center;gap:12px}
+.hd-title{font-size:19px;font-weight:700;letter-spacing:-.3px}
+.hd-sub{font-size:11px;opacity:.55;margin-top:2px}
+.hd-r{font-size:11px;opacity:.55}
+
+.tabs{background:#fff;border-bottom:1px solid var(--border);display:flex;padding:0 20px;position:sticky;top:0;z-index:50;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.tab{padding:14px 18px;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;transition:all .18s;white-space:nowrap}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.tab:hover:not(.active){color:var(--text)}
+
+.content{max-width:980px;margin:0 auto;padding:22px 16px 56px}
+.panel{display:none}.panel.active{display:block}
+
+.card{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
+.card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px}
+
+.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:700px){.sg{grid-template-columns:repeat(2,1fr)}}
+.sc{background:#fff;border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border-top:4px solid #ccc}
+.sc.inc{border-top-color:var(--green)}.sc.exp{border-top-color:var(--red)}.sc.inv{border-top-color:var(--purple)}.sc.sav{border-top-color:var(--accent)}.sc.brd{border-top-color:var(--orange)}
+.sc .lbl{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:7px}
+.sc .val{font-size:19px;font-weight:700}
+.sc .sub{font-size:10px;color:var(--muted);margin-top:5px}
+.sc.inc .val{color:var(--green)}.sc.exp .val{color:var(--red)}.sc.inv .val{color:var(--purple)}.sc.sav .val{color:var(--accent)}.sc.brd .val{color:var(--orange)}
+
+.fg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.fg3{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.fg4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fgrp{display:flex;flex-direction:column;gap:5px}
+.fgrp label{font-size:12px;font-weight:600;color:#444}
+.fgrp input[type=number],.fgrp input[type=text]{padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;font-family:inherit;outline:none;transition:border-color .18s;background:#fafafa}
+.fgrp input:focus{border-color:var(--accent);background:#fff}
+.fgrp .hint{font-size:10px;color:var(--muted)}
+
+.shd{font-size:14px;font-weight:700;padding:2px 0 12px;border-bottom:2px solid var(--border);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:7px}
+.shd-left{display:flex;align-items:center;gap:7px}
+
+.btn{padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .15s}
+.btn-p{background:var(--accent);color:#fff}.btn-p:hover{background:#2451c5;transform:translateY(-1px);box-shadow:0 4px 14px rgba(44,95,227,.35)}
+.btn-g{background:#eff3ff;color:var(--accent)}.btn-g:hover{background:#dce5ff}
+.btn-d{background:#fff5f5;color:var(--red);border:1px solid #fcc}.btn-d:hover{background:#ffe4e4}
+.btn-sm{padding:5px 11px;font-size:11px}
+.btn-xs{padding:3px 9px;font-size:11px;border-radius:7px}
+.btn-lg{padding:12px 36px;font-size:15px}
+
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;background:#f5f7fc;border-radius:9px;margin-bottom:8px;border-left:3px solid var(--accent)}
+.li-name{font-weight:600;font-size:13px}
+.li-detail{font-size:11px;color:var(--muted);margin-top:2px}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.b-int{background:#fff3bf;color:#a05c00}
+.b-mo{background:#e7f5ff;color:#1864ab}
+
+/* Academy item in entry */
+.ac-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f5f7fc;border-radius:8px;margin-bottom:6px}
+.ac-item .ac-name{font-size:12px;font-weight:600;color:#444;min-width:90px;flex:1}
+.ac-item input{width:120px;padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff}
+.ac-item input:focus{border-color:var(--accent)}
+.ac-empty{font-size:12px;color:var(--muted);padding:10px 0;text-align:center}
+
+/* Academy item in settings */
+.sa-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#f5f7fc;border-radius:8px;margin-bottom:6px}
+.sa-name{font-size:13px;font-weight:500}
+
+.cbox{background:linear-gradient(135deg,#f0f5ff,#f4f0ff);border-radius:11px;padding:14px 18px}
+.crow{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
+.crow.sub-item{font-size:12px;color:var(--muted);padding:2px 0 2px 16px}
+.cdiv{height:1px;background:rgba(0,0,0,.08);margin:7px 0}
+.ctot{font-weight:700;font-size:15px;padding:8px 0 3px}
+.pos{color:var(--green)}.neg{color:var(--red)}.ivc{color:var(--purple)}
+
+.ch{position:relative;height:255px}
+
+.ht{width:100%;border-collapse:collapse;font-size:12px}
+.ht th{text-align:left;padding:8px 11px;border-bottom:2px solid var(--border);color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.ht td{padding:9px 11px;border-bottom:1px solid #f0f0f6}
+.ht tr:hover td{background:#f7f9ff}
+.ht tr:last-child td{border-bottom:none}
+
+.mr{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.mr select{padding:7px 12px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;font-family:inherit;background:#fff;outline:none}
+.mr .ptitle{font-size:17px;font-weight:700}
+
+.ss{background:#f5f7fc;border-radius:9px;padding:13px;margin-top:11px}
+.ss-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px}
+.sdiv{height:1px;background:var(--border);margin:18px 0}
+.empty-n{background:#f5f7fc;border-radius:9px;padding:13px;font-size:12px;color:var(--muted);text-align:center}
+
+.edu-sum{display:inline-flex;align-items:center;background:#e8f5e9;color:var(--green);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:700;margin-left:4px}
+
+.nd .ni{font-size:44px;margin-bottom:12px}
+
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#1c1c2e;color:#fff;padding:11px 22px;border-radius:28px;font-size:13px;font-weight:500;z-index:999;opacity:0;transition:opacity .22s;pointer-events:none;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.22)}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="hd">
+  <div class="hd-l">
+    <span style="font-size:26px">🏠</span>
+    <div>
+      <div class="hd-title">🌳 초록나무 가계부</div>
+      <div class="hd-sub">노유철 가족 Family Finance Tracker</div>
+    </div>
+  </div>
+  <div class="hd-r" id="lastSaved">저장 정보 없음</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="dashboard">📊 대시보드</div>
+  <div class="tab" data-tab="entry">✏️ 월별 입력</div>
+  <div class="tab" data-tab="settings">⚙️ 설정</div>
+</div>
+
+<div class="content">
+
+<!-- ══ DASHBOARD ══ -->
+<div class="panel active" id="panel-dashboard">
+  <div class="mr">
+    <span class="ptitle">재무 현황</span>
+    <select id="dashMonth" onchange="onDashMonthChange()"></select>
+  </div>
+  <div class="sg" id="sumCards"></div>
+  <div class="card" id="calcCard" style="display:none">
+    <div class="card-title">이달 재무 계산 내역</div>
+    <div id="calcContent"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">월별 수입 / 지출 / 투자 / 순저축</div>
+    <div class="ch"><canvas id="mainChart"></canvas></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">월별 순저축액 추이</div>
+      <div class="ch"><canvas id="savMonChart"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">순저축액 누적 추이</div>
+      <div class="ch"><canvas id="savCumChart"></canvas></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">월별 투자액 추이</div>
+      <div class="ch"><canvas id="invMonChart"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">투자액 누적 추이</div>
+      <div class="ch"><canvas id="invCumChart"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">광의 저축액 누적 추이 (순저축 + 투자)</div>
+    <div class="ch"><canvas id="cumulChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">전체 월별 내역</div>
+    <div id="histTable"></div>
+  </div>
+</div>
+
+<!-- ══ ENTRY ══ -->
+<div class="panel" id="panel-entry">
+  <div class="mr">
+    <span class="ptitle">월별 가계부 입력</span>
+    <select id="eYear"></select>
+    <select id="eMonth"></select>
+    <button class="btn btn-g btn-sm" onclick="loadMonth()">📂 불러오기</button>
+  </div>
+
+  <div class="card">
+    <div class="shd"><div class="shd-left">💰 월급</div></div>
+    <div class="fg2">
+      <div class="fgrp"><label>유철 월급 (만원)</label><input type="number" id="i_sal_y" step="10" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>의경 월급 (만원)</label><input type="number" id="i_sal_w" step="10" oninput="liveCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="shd"><div class="shd-left">🏠 필수 지출</div></div>
+    <div class="fg3">
+      <div class="fgrp"><label>이모님 월급</label><input type="number" id="i_nanny" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>운암동 용돈 (의경 부모님)</label><input type="number" id="i_unam" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>문흥동 용돈 (유철 부모님)</label><input type="number" id="i_munhg" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>월세</label><input type="number" id="i_rent" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>관리비</label><input type="number" id="i_mgt" step="1" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>통신비 (인터넷·TV)</label><input type="number" id="i_tel" step="1" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>교통비 (지하철 등)</label><input type="number" id="i_trans" step="1" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>보험</label><input type="number" id="i_ins" step="1" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>정수기</label><input type="number" id="i_water" step="1" oninput="liveCalc()"></div>
+    </div>
+    <div class="ss" id="loanIntArea">
+      <div class="ss-title">🏦 대출 이자 (자동 계산)</div>
+      <div id="loanIntLines"></div>
+    </div>
+    <div class="ss" id="loanPrincArea" style="margin-top:8px"></div>
+  </div>
+
+  <!-- 연준 교육비 - 동적 -->
+  <div class="card">
+    <div class="shd">
+      <div class="shd-left">📚 연준 교육비 <span class="edu-sum" id="yj-edu-sum">합계 0만</span></div>
+      <span style="font-size:11px;color:var(--muted);font-weight:400">설정에서 학원 추가·삭제</span>
+    </div>
+    <div id="yj-edu-inputs"></div>
+  </div>
+
+  <!-- 승연 교육비 - 동적 -->
+  <div class="card">
+    <div class="shd">
+      <div class="shd-left">📚 승연 교육비 <span class="edu-sum" id="sy-edu-sum">합계 0만</span></div>
+      <span style="font-size:11px;color:var(--muted);font-weight:400">설정에서 학원 추가·삭제</span>
+    </div>
+    <div id="sy-edu-inputs"></div>
+  </div>
+
+  <div class="card">
+    <div class="shd"><div class="shd-left">💳 용돈</div></div>
+    <div class="fg2">
+      <div class="fgrp"><label>유철 용돈 (소비)</label><input type="number" id="i_all_y_sp" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>의경 용돈 (소비)</label><input type="number" id="i_all_w_sp" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>유철 용돈 (운동)</label><input type="number" id="i_all_y_sp2" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>의경 용돈 (운동)</label><input type="number" id="i_all_w_sp2" step="5" oninput="liveCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="shd"><div class="shd-left">🛒 가족 생활비 (식비, 생필품, 외식, 의료비 등)</div></div>
+    <div class="fg2">
+      <div class="fgrp"><label>생활비 합계 (만원)</label><input type="number" id="i_living" step="10" oninput="liveCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="shd"><div class="shd-left">🎒 특수 지출 (여행, 경조사 등)</div></div>
+    <div class="fg2">
+      <div class="fgrp"><label>특수 지출 합계 (만원)</label><input type="number" id="i_special" step="10" oninput="liveCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="shd"><div class="shd-left">📈 저축·투자 (ETF)</div></div>
+    <div class="fg4">
+      <div class="fgrp"><label>유철 ETF</label><input type="number" id="i_etf_y" step="10" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>의경 ETF</label><input type="number" id="i_etf_w" step="10" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>연준 ETF</label><input type="number" id="i_etf_yj" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>승연 ETF</label><input type="number" id="i_etf_sy" step="5" oninput="liveCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="shd"><div class="shd-left">🏦 저축·투자 (연금)</div></div>
+    <div class="fg4">
+      <div class="fgrp"><label>유철 개인연금</label><input type="number" id="i_pens_y" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>유철 퇴직연금</label><input type="number" id="i_ret_y" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>의경 개인연금</label><input type="number" id="i_pens_w" step="5" oninput="liveCalc()"></div>
+      <div class="fgrp"><label>의경 퇴직연금</label><input type="number" id="i_ret_w" step="5" oninput="liveCalc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">이달 예상 결과 (실시간)</div>
+    <div id="livePreview"></div>
+  </div>
+
+  <div style="text-align:right;margin-top:4px">
+    <button class="btn btn-p btn-lg" onclick="saveMonth()">💾 이달 가계부 저장</button>
+  </div>
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div class="panel" id="panel-settings">
+
+  <div class="card">
+    <div class="card-title">기본 월급 (입력탭 기본값)</div>
+    <div class="fg2">
+      <div class="fgrp"><label>유철 기본 월급 (만원)</label><input type="number" id="s_sal_y" step="10"></div>
+      <div class="fgrp"><label>의경 기본 월급 (만원)</label><input type="number" id="s_sal_w" step="10"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn btn-p" onclick="saveSettings()">저장</button></div>
+  </div>
+
+  <!-- 연준 학원 관리 -->
+  <div class="card">
+    <div class="card-title">연준 학원 관리</div>
+    <div id="yj-academy-list" style="margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;align-items:flex-end">
+      <div class="fgrp" style="flex:1"><label>학원 이름</label><input type="text" id="yj_new_ac" placeholder="예: 피아노"></div>
+      <button class="btn btn-p btn-sm" style="margin-bottom:1px" onclick="addAcademy('yj')">➕ 추가</button>
+    </div>
+  </div>
+
+  <!-- 승연 학원 관리 -->
+  <div class="card">
+    <div class="card-title">승연 학원 관리</div>
+    <div id="sy-academy-list" style="margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;align-items:flex-end">
+      <div class="fgrp" style="flex:1"><label>학원 이름</label><input type="text" id="sy_new_ac" placeholder="예: 발레"></div>
+      <button class="btn btn-p btn-sm" style="margin-bottom:1px" onclick="addAcademy('sy')">➕ 추가</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">대출 계좌 관리</div>
+    <div id="loansList" style="margin-bottom:14px"></div>
+    <div class="sdiv"></div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:11px">➕ 새 대출 추가</div>
+    <div class="fg3">
+      <div class="fgrp"><label>계좌명</label><input type="text" id="nl_name" placeholder="예: 전세자금대출"></div>
+      <div class="fgrp"><label>대출 잔액 (만원)</label><input type="number" id="nl_bal" step="100"></div>
+      <div class="fgrp"><label>연이율 (%)</label><input type="number" id="nl_rate" step="0.05" placeholder="예: 3.8"><span class="hint">월 이자 자동계산</span></div>
+    </div>
+    <div style="margin-top:12px"><button class="btn btn-p" onclick="addLoan()">대출 추가</button></div>
+  </div>
+
+  <div class="card" style="border:1px solid #fcc">
+    <div class="card-title" style="color:var(--red)">⚠️ 데이터 초기화</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px">모든 기록과 설정을 삭제합니다. 되돌릴 수 없습니다.</p>
+    <button class="btn btn-d" onclick="resetAll()">전체 초기화</button>
+  </div>
+
+</div>
+</div><!-- /content -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════
+//  STATE
+// ═══════════════════════════════════
+var state = {
+  settings: {
+    sal_y: 0, sal_w: 0,
+    loans: [],
+    academies_yj: [],   // [{id, name}]
+    academies_sy: []
+  },
+  months: {}
+};
+var charts = {};
+
+// ═══════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════
+async function persist() {
+  try {
+    await window.storage.set('fbv4', JSON.stringify(state));
+    var t = new Date().toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    document.getElementById('lastSaved').textContent = '저장됨: ' + t;
+  } catch(e) { showToast('저장 오류: ' + e.message); }
+}
+async function hydrate() {
+  try {
+    var r = await window.storage.get('fbv4');
+    if (r && r.value) {
+      var loaded = JSON.parse(r.value);
+      // migrate: ensure academy arrays exist
+      if (!loaded.settings.academies_yj) loaded.settings.academies_yj = [];
+      if (!loaded.settings.academies_sy) loaded.settings.academies_sy = [];
+      state = loaded;
+    }
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════
+function W(n)  { return (+(n||0).toFixed(1)).toLocaleString('ko-KR') + '만'; }
+function WW(n) { return (+(n||0).toFixed(1)).toLocaleString('ko-KR'); }
+function gv(id){ var el=document.getElementById(id); return el ? (parseFloat(el.value)||0) : 0; }
+function sv(id,v){ var el=document.getElementById(id); if(el) el.value=(v!=null&&v!==0)?v:''; }
+function mk(y,m){ return y+'-'+String(m).padStart(2,'0'); }
+function nowYM(){ var d=new Date(); return {y:d.getFullYear(),m:d.getMonth()+1}; }
+function loanMoInt(l){ return Math.round(l.balance * l.rate / 100 / 12 * 10) / 10; }
+
+// Sum academy amounts for a child from monthly data
+function yjEduSum(d) {
+  if (!d) return 0;
+  return (state.settings.academies_yj||[]).reduce(function(s,ac){
+    var items = d.edu_yj_items || {};
+    return s + (items[ac.id] || 0);
+  }, 0);
+}
+function syEduSum(d) {
+  if (!d) return 0;
+  return (state.settings.academies_sy||[]).reduce(function(s,ac){
+    var items = d.edu_sy_items || {};
+    return s + (items[ac.id] || 0);
+  }, 0);
+}
+
+function calcSum(key) {
+  var d = state.months[key];
+  if (!d) return null;
+  var loans = state.settings.loans || [];
+  var income = (d.sal_y||0) + (d.sal_w||0);
+  var loanInt = loans.reduce(function(s,l){ return s+loanMoInt(l); },0);
+  var loanPrinc = loans.reduce(function(s,l){
+    var lp = (d.loan_principals||[]).find(function(x){return x.id===l.id;});
+    return s+(lp?lp.amt:0);
+  },0);
+  var yjEdu = yjEduSum(d);
+  var syEdu = syEduSum(d);
+  var fixed = (d.nanny||0)+(d.unam||0)+(d.munhg||0)+(d.rent||0)+(d.mgt||0)+(d.tel||0)+(d.trans||0)+(d.ins||0)+(d.water||0)+loanInt+loanPrinc;
+  var expenses = fixed+yjEdu+syEdu+(d.all_y_sp||0)+(d.all_y_sp2||0)+(d.all_w_sp||0)+(d.all_w_sp2||0)+(d.living||0)+(d.special||0);
+  var invest = (d.etf_y||0)+(d.etf_w||0)+(d.pens_y||0)+(d.ret_y||0)+(d.pens_w||0)+(d.ret_w||0)+(d.etf_yj||0)+(d.etf_sy||0);
+  var savings = income - expenses - invest;
+  var broad   = savings + invest;
+  return {income,expenses,invest,savings,broad,loanInt,loanPrinc,yjEdu,syEdu,fixed};
+}
+
+// ═══════════════════════════════════
+//  TABS
+// ═══════════════════════════════════
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click', function(){
+    var t = this.dataset.tab;
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});
+    document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active');});
+    this.classList.add('active');
+    document.getElementById('panel-'+t).classList.add('active');
+    if (t==='dashboard') renderDashboard();
+    if (t==='entry')     initEntry();
+    if (t==='settings')  renderSettings();
+  });
+});
+
+// ═══════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════
+function onDashMonthChange(){
+  var key = document.getElementById('dashMonth').value;
+  renderSumCards(key);
+  renderCalcDetail(key);
+}
+
+function renderDashboard(){
+  var keys = Object.keys(state.months).sort().reverse();
+  var sel  = document.getElementById('dashMonth');
+  sel.innerHTML = '';
+  if (!keys.length){
+    sel.innerHTML = '<option>데이터 없음</option>';
+    renderSumCards(null); renderCalcDetail(null);
+    renderCharts([]); renderHistTable([]);
+    return;
+  }
+  keys.forEach(function(k){
+    var p=k.split('-'), o=document.createElement('option');
+    o.value=k; o.textContent=p[0]+'년 '+parseInt(p[1])+'월';
+    sel.appendChild(o);
+  });
+  onDashMonthChange();
+  renderCharts(Object.keys(state.months).sort());
+  renderHistTable(keys);
+}
+
+function renderSumCards(selKey){
+  var el=document.getElementById('sumCards'), s=selKey?calcSum(selKey):null;
+  if (!s){
+    el.innerHTML='<div class="nd" style="grid-column:1/-1"><div class="ni">📭</div><p>아직 데이터가 없습니다.<br>월별 입력 탭에서 작성해보세요!</p></div>';
+    return;
+  }
+  el.innerHTML=
+    sc('inc','총 수입',   s.income,  '유철 + 의경')+
+    sc('exp','총 지출',   s.expenses,'이자 포함')+
+    sc('inv','저축·투자', s.invest,  '연금·ETF 합산')+
+    sc('sav','순 저축',   s.savings, '수입−지출−투자', s.savings<0)+
+    sc('brd','광의 저축', s.broad,   '순저축+투자',    s.broad<0);
+}
+function sc(cls,lbl,val,sub,isNeg){
+  var col = isNeg ? 'var(--red)' : '';
+  return '<div class="sc '+cls+'"><div class="lbl">'+lbl+'</div><div class="val"'+(col?' style="color:'+col+'"':'')+'>'+W(val)+'</div><div class="sub">'+sub+'</div></div>';
+}
+
+function renderCalcDetail(selKey){
+  var cc=document.getElementById('calcCard');
+  var s=selKey?calcSum(selKey):null;
+  if (!s){cc.style.display='none';return;}
+  cc.style.display='block';
+  var d = state.months[selKey]||{};
+  var loans = state.settings.loans||[];
+
+  var loanLines = loans.map(function(l){
+    return '<div class="crow sub-item"><span>└ '+l.name+'</span><span class="neg">−'+W(loanMoInt(l))+'</span></div>';
+  }).join('');
+  var princLine = s.loanPrinc>0 ? '<div class="crow"><span>💳 원금 상환</span><span class="neg">−'+W(s.loanPrinc)+'</span></div>' : '';
+
+  var yjItems = d.edu_yj_items||{};
+  var yjLines = (state.settings.academies_yj||[]).map(function(ac){
+    return '<div class="crow sub-item"><span>└ '+ac.name+'</span><span>'+(yjItems[ac.id]||0)+'만</span></div>';
+  }).join('');
+  var syItems = d.edu_sy_items||{};
+  var syLines = (state.settings.academies_sy||[]).map(function(ac){
+    return '<div class="crow sub-item"><span>└ '+ac.name+'</span><span>'+(syItems[ac.id]||0)+'만</span></div>';
+  }).join('');
+
+  document.getElementById('calcContent').innerHTML =
+    '<div class="cbox">'+
+    '<div class="crow"><span>💰 유철 월급</span><span class="pos">+'+W(d.sal_y)+'</span></div>'+
+    '<div class="crow"><span>💰 의경 월급</span><span class="pos">+'+W(d.sal_w)+'</span></div>'+
+    '<div class="cdiv"></div>'+
+    '<div class="crow"><span style="font-weight:600">📌 필수 지출</span><span class="neg">−'+W(s.fixed)+'</span></div>'+
+    '<div class="crow sub-item"><span>└ 이모님 월급</span><span>'+(d.nanny||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 운암동 용돈</span><span>'+(d.unam||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 문흥동 용돈</span><span>'+(d.munhg||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 월세</span><span>'+(d.rent||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 관리비</span><span>'+(d.mgt||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 통신비</span><span>'+(d.tel||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 교통비</span><span>'+(d.trans||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 보험</span><span>'+(d.ins||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 정수기</span><span>'+(d.water||0)+'만</span></div>'+
+    '<div class="crow"><span>🏦 대출 이자</span><span class="neg">−'+W(s.loanInt)+'</span></div>'+
+    loanLines + princLine +
+    '<div class="crow"><span>📚 연준 교육비</span><span class="neg">−'+W(s.yjEdu)+'</span></div>'+
+    yjLines +
+    '<div class="crow"><span>📚 승연 교육비</span><span class="neg">−'+W(s.syEdu)+'</span></div>'+
+    syLines +
+    '<div class="crow"><span>💳 유철 용돈</span><span class="neg">−'+W((d.all_y_sp||0)+(d.all_y_sp2||0))+'</span></div>'+
+    '<div class="crow sub-item"><span>└ 소비</span><span>'+(d.all_y_sp||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 운동</span><span>'+(d.all_y_sp2||0)+'만</span></div>'+
+    '<div class="crow"><span>💳 의경 용돈</span><span class="neg">−'+W((d.all_w_sp||0)+(d.all_w_sp2||0))+'</span></div>'+
+    '<div class="crow sub-item"><span>└ 소비</span><span>'+(d.all_w_sp||0)+'만</span></div>'+
+    '<div class="crow sub-item"><span>└ 운동</span><span>'+(d.all_w_sp2||0)+'만</span></div>'+
+    '<div class="crow"><span>🛒 가족 생활비</span><span class="neg">−'+W(d.living)+'</span></div>'+
+    '<div class="crow"><span>🎒 특수 지출</span><span class="neg">−'+W(d.special)+'</span></div>'+
+    '<div class="cdiv"></div>'+
+    '<div class="crow"><span>📈 유철 ETF / 연금 / 퇴직연금</span><span class="ivc">−'+W((d.etf_y||0)+(d.pens_y||0)+(d.ret_y||0))+'</span></div>'+
+    '<div class="crow"><span>📈 의경 ETF / 연금 / 퇴직연금</span><span class="ivc">−'+W((d.etf_w||0)+(d.pens_w||0)+(d.ret_w||0))+'</span></div>'+
+    '<div class="crow"><span>📈 연준·승연 ETF</span><span class="ivc">−'+W((d.etf_yj||0)+(d.etf_sy||0))+'</span></div>'+
+    '<div class="cdiv"></div>'+
+    '<div class="crow ctot"><span>순 저축</span><span style="color:'+(s.savings>=0?'var(--green)':'var(--red)')+'">'+W(s.savings)+'</span></div>'+
+    '<div class="crow ctot" style="font-size:16px"><span>🏆 광의 저축</span><span style="color:var(--purple)">'+W(s.broad)+'</span></div>'+
+    '</div>';
+}
+
+function renderCharts(keys){
+  var labels = keys.map(function(k){var p=k.split('-');return "'"+p[0].slice(2)+"/"+parseInt(p[1]);});
+  var inc = keys.map(function(k){return (calcSum(k)||{income:0}).income;});
+  var exp = keys.map(function(k){return (calcSum(k)||{expenses:0}).expenses;});
+  var inv = keys.map(function(k){return (calcSum(k)||{invest:0}).invest;});
+  var sav = keys.map(function(k){return (calcSum(k)||{savings:0}).savings;});
+  var brd = keys.map(function(k){return (calcSum(k)||{broad:0}).broad;});
+  var baseOpts = {responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{font:{family:'Noto Sans KR',size:11},boxWidth:12,padding:12}}},
+    scales:{y:{ticks:{callback:function(v){return v.toLocaleString()+'만';},font:{size:11}},grid:{color:'#f0f0f0'}},x:{grid:{display:false}}}
+  };
+  if(charts.main) charts.main.destroy();
+  charts.main=new Chart(document.getElementById('mainChart').getContext('2d'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'수입',data:inc,backgroundColor:'rgba(29,138,60,.75)',borderRadius:5},
+      {label:'지출',data:exp,backgroundColor:'rgba(214,48,48,.75)',borderRadius:5},
+      {label:'투자',data:inv,backgroundColor:'rgba(105,65,198,.75)',borderRadius:5},
+      {label:'순저축',data:sav,backgroundColor:'rgba(44,95,227,.75)',borderRadius:5}
+    ]},options:baseOpts
+  });
+  // helper: make line chart
+  function lineChart(id, key, label, color, fill){
+    var data = keys.map(function(k){return (calcSum(k)||{})[key]||0;});
+    if(charts[id]) charts[id].destroy();
+    charts[id]=new Chart(document.getElementById(id).getContext('2d'),{
+      type:'line',
+      data:{labels,datasets:[{label,data,borderColor:color,backgroundColor:fill||'transparent',fill:!!fill,tension:0.4,pointRadius:4,pointBackgroundColor:color,borderWidth:2.5}]},
+      options:baseOpts
+    });
+  }
+  // helper: cumulative line chart
+  function cumChart(id, key, label, color, fillColor){
+    var cum=0;
+    var data=keys.map(function(k){cum+=((calcSum(k)||{})[key]||0);return cum;});
+    if(charts[id]) charts[id].destroy();
+    charts[id]=new Chart(document.getElementById(id).getContext('2d'),{
+      type:'line',
+      data:{labels,datasets:[{label,data,borderColor:color,backgroundColor:fillColor,fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:color,borderWidth:2.5}]},
+      options:baseOpts
+    });
+  }
+
+  // 월별 순저축 (bar, negative 가능)
+  if(charts.savMon) charts.savMon.destroy();
+  charts.savMon=new Chart(document.getElementById('savMonChart').getContext('2d'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'순저축',data:sav,
+      backgroundColor:sav.map(function(v){return v>=0?'rgba(44,95,227,.75)':'rgba(214,48,48,.75)';}),
+      borderRadius:5}]},
+    options:baseOpts
+  });
+
+  // 순저축 누적
+  cumChart('savCumChart','savings','순저축 누적','#2c5fe3','rgba(44,95,227,.1)');
+
+  // 월별 투자 (bar)
+  if(charts.invMon) charts.invMon.destroy();
+  charts.invMon=new Chart(document.getElementById('invMonChart').getContext('2d'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'투자',data:inv,backgroundColor:'rgba(105,65,198,.75)',borderRadius:5}]},
+    options:baseOpts
+  });
+
+  // 투자 누적
+  cumChart('invCumChart','invest','투자 누적','#6941c6','rgba(105,65,198,.1)');
+
+  // 광의 저축 누적
+  cumChart('cumulChart','broad','광의 저축 누적','#c27700','rgba(194,119,0,.1)');
+}
+
+function renderHistTable(keys){
+  var el=document.getElementById('histTable');
+  if(!keys.length){el.innerHTML='<div class="nd" style="padding:24px"><p>아직 내역이 없습니다</p></div>';return;}
+  var rows=keys.map(function(k){
+    var p=k.split('-'),s=calcSum(k);
+    var rate=s.income>0?(s.broad/s.income*100).toFixed(1):'-';
+    return '<tr>'+
+      '<td><span class="badge b-mo">'+p[0]+'년 '+parseInt(p[1])+'월</span></td>'+
+      '<td class="pos">'+W(s.income)+'</td>'+
+      '<td class="neg">'+W(s.expenses)+'</td>'+
+      '<td class="ivc">'+W(s.invest)+'</td>'+
+      '<td style="color:'+(s.savings>=0?'var(--green)':'var(--red)')+';font-weight:600">'+W(s.savings)+'</td>'+
+      '<td style="color:var(--purple);font-weight:700">'+W(s.broad)+'</td>'+
+      '<td style="color:var(--orange)">'+(rate!=='-'?rate+'%':'-')+'</td>'+
+    '</tr>';
+  }).join('');
+  el.innerHTML='<table class="ht"><thead><tr><th>월</th><th>수입</th><th>지출</th><th>투자</th><th>순저축</th><th>광의저축</th><th>저축률</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+// ═══════════════════════════════════
+//  ENTRY
+// ═══════════════════════════════════
+function initEntry(){
+  var ym=nowYM();
+  var yS=document.getElementById('eYear'), mS=document.getElementById('eMonth');
+  yS.innerHTML=[ym.y-1,ym.y,ym.y+1].map(function(yr){return '<option value="'+yr+'"'+(yr===ym.y?' selected':'')+'>'+yr+'년</option>';}).join('');
+  mS.innerHTML=Array.from({length:12},function(_,i){return '<option value="'+(i+1)+'"'+(i+1===ym.m?' selected':'')+'>'+(i+1)+'월</option>';}).join('');
+  sv('i_sal_y',state.settings.sal_y);
+  sv('i_sal_w',state.settings.sal_w);
+  renderEduInputs('yj');
+  renderEduInputs('sy');
+  renderLoanIntArea();
+  liveCalc();
+}
+
+function renderEduInputs(child){
+  var acs = state.settings['academies_'+child] || [];
+  var el  = document.getElementById(child+'-edu-inputs');
+  if (!acs.length){
+    el.innerHTML = '<div class="ac-empty">⚙️ 설정 탭에서 학원을 추가하세요</div>';
+    return;
+  }
+  el.innerHTML = '<div class="fg4">'+acs.map(function(ac){
+    return '<div class="fgrp"><label>'+ac.name+'</label><input type="number" id="edu_'+child+'_'+ac.id+'" step="1" placeholder="0" oninput="liveCalc()"></div>';
+  }).join('')+'</div>';
+}
+
+function loadMonth(){
+  var y=document.getElementById('eYear').value;
+  var m=String(document.getElementById('eMonth').value).padStart(2,'0');
+  var key=mk(y,m), d=state.months[key];
+  var basic=['sal_y','sal_w','nanny','unam','munhg','rent','mgt','tel','trans','ins','water','all_y_sp','all_y_sp2','all_w_sp','all_w_sp2','living','special','etf_y','etf_w','pens_y','ret_y','pens_w','ret_w','etf_yj','etf_sy'];
+  if(d){
+    basic.forEach(function(f){sv('i_'+f,d[f]);});
+    // load academy amounts
+    var yjItems=d.edu_yj_items||{};
+    (state.settings.academies_yj||[]).forEach(function(ac){sv('edu_yj_'+ac.id,yjItems[ac.id]);});
+    var syItems=d.edu_sy_items||{};
+    (state.settings.academies_sy||[]).forEach(function(ac){sv('edu_sy_'+ac.id,syItems[ac.id]);});
+    (state.settings.loans||[]).forEach(function(l){
+      var lp=(d.loan_principals||[]).find(function(x){return x.id===l.id;});
+      sv('lp_'+l.id,lp?lp.amt:null);
+    });
+    showToast(y+'년 '+parseInt(m)+'월 데이터를 불러왔습니다 ✅');
+  } else {
+    basic.forEach(function(f){sv('i_'+f,f==='sal_y'?state.settings.sal_y:f==='sal_w'?state.settings.sal_w:null);});
+    (state.settings.academies_yj||[]).forEach(function(ac){sv('edu_yj_'+ac.id,null);});
+    (state.settings.academies_sy||[]).forEach(function(ac){sv('edu_sy_'+ac.id,null);});
+    (state.settings.loans||[]).forEach(function(l){sv('lp_'+l.id,null);});
+    showToast('새 달 입력을 시작합니다');
+  }
+  liveCalc();
+}
+
+function renderLoanIntArea(){
+  var loans=state.settings.loans||[];
+  var lEl=document.getElementById('loanIntLines'), pEl=document.getElementById('loanPrincArea');
+  if(!loans.length){
+    lEl.innerHTML='<div class="empty-n">⚙️ 설정 탭에서 대출 계좌를 먼저 등록하세요</div>';
+    pEl.innerHTML=''; return;
+  }
+  var total=loans.reduce(function(s,l){return s+loanMoInt(l);},0);
+  lEl.innerHTML=loans.map(function(l){
+    return '<div class="li"><div><div class="li-name">'+l.name+'</div><div class="li-detail">잔액 '+WW(l.balance)+'만 · 연 '+l.rate+'%</div></div><span class="badge b-int">월 이자 '+W(loanMoInt(l))+'</span></div>';
+  }).join('')+
+  '<div style="text-align:right;font-weight:700;font-size:13px;margin-top:6px;padding-top:9px;border-top:1px solid var(--border)">이달 총 이자: <span class="neg">'+W(total)+'</span></div>';
+  pEl.innerHTML='<div class="ss-title">💳 원금 상환 (선택 입력)</div><div class="fg3">'+
+    loans.map(function(l){return '<div class="fgrp"><label>'+l.name+' 상환액</label><input type="number" id="lp_'+l.id+'" step="100" placeholder="0" oninput="liveCalc()"></div>';}).join('')+
+  '</div>';
+}
+
+function liveCalc(){
+  var loans=state.settings.loans||[];
+  var income=gv('i_sal_y')+gv('i_sal_w');
+  var loanInt=loans.reduce(function(s,l){return s+loanMoInt(l);},0);
+  var loanPrinc=loans.reduce(function(s,l){return s+(parseFloat((document.getElementById('lp_'+l.id)||{}).value)||0);},0);
+  var yjEdu=(state.settings.academies_yj||[]).reduce(function(s,ac){return s+gv('edu_yj_'+ac.id);},0);
+  var syEdu=(state.settings.academies_sy||[]).reduce(function(s,ac){return s+gv('edu_sy_'+ac.id);},0);
+  // update edu sum badges
+  var yjBadge=document.getElementById('yj-edu-sum');
+  var syBadge=document.getElementById('sy-edu-sum');
+  if(yjBadge) yjBadge.textContent='합계 '+WW(yjEdu)+'만';
+  if(syBadge) syBadge.textContent='합계 '+WW(syEdu)+'만';
+  var allY=gv('i_all_y_sp')+gv('i_all_y_sp2');
+  var allW=gv('i_all_w_sp')+gv('i_all_w_sp2');
+  var fixed=gv('i_nanny')+gv('i_unam')+gv('i_munhg')+gv('i_rent')+gv('i_mgt')+gv('i_tel')+gv('i_trans')+gv('i_ins')+gv('i_water')+loanInt+loanPrinc;
+  var exp=fixed+yjEdu+syEdu+allY+allW+gv('i_living')+gv('i_special');
+  var inv=gv('i_etf_y')+gv('i_etf_w')+gv('i_pens_y')+gv('i_ret_y')+gv('i_pens_w')+gv('i_ret_w')+gv('i_etf_yj')+gv('i_etf_sy');
+  var sav=income-exp-inv, broad=sav+inv;
+  var rate=income>0?(broad/income*100).toFixed(1):0;
+  document.getElementById('livePreview').innerHTML=
+    '<div class="cbox">'+
+    '<div class="crow"><span>💰 총 수입</span><span class="pos">'+W(income)+'</span></div>'+
+    '<div class="crow"><span>└ 필수지출 '+WW(Math.round(fixed*10)/10)+'만 / 교육비 '+WW(Math.round((yjEdu+syEdu)*10)/10)+'만 / 용돈 '+WW(allY+allW)+'만 / 생활비 '+WW(gv('i_living'))+'만 / 특수 '+WW(gv('i_special'))+'만</span><span class="neg">− '+W(exp)+'</span></div>'+
+    '<div class="crow"><span>📈 저축·투자 합계</span><span class="ivc">− '+W(inv)+'</span></div>'+
+    '<div class="cdiv"></div>'+
+    '<div class="crow ctot"><span>순 저축</span><span style="color:'+(sav>=0?'var(--green)':'var(--red)')+'">'+W(sav)+'</span></div>'+
+    '<div class="crow ctot" style="font-size:15px"><span>🏆 광의 저축</span><span style="color:var(--purple)">'+W(broad)+'</span></div>'+
+    (income>0?'<div style="text-align:right;font-size:11px;color:var(--muted);margin-top:6px">광의 저축률 <strong>'+rate+'%</strong></div>':'')+
+    '</div>';
+}
+
+function saveMonth(){
+  var y=document.getElementById('eYear').value;
+  var m=String(document.getElementById('eMonth').value).padStart(2,'0');
+  var key=mk(y,m), loans=state.settings.loans||[];
+  var yjItems={}, syItems={};
+  (state.settings.academies_yj||[]).forEach(function(ac){ yjItems[ac.id]=gv('edu_yj_'+ac.id); });
+  (state.settings.academies_sy||[]).forEach(function(ac){ syItems[ac.id]=gv('edu_sy_'+ac.id); });
+  state.months[key]={
+    sal_y:gv('i_sal_y'), sal_w:gv('i_sal_w'),
+    nanny:gv('i_nanny'), unam:gv('i_unam'), munhg:gv('i_munhg'),
+    rent:gv('i_rent'), mgt:gv('i_mgt'), tel:gv('i_tel'), trans:gv('i_trans'), ins:gv('i_ins'), water:gv('i_water'),
+    edu_yj_items:yjItems, edu_sy_items:syItems,
+    all_y_sp:gv('i_all_y_sp'), all_y_sp2:gv('i_all_y_sp2'),
+    all_w_sp:gv('i_all_w_sp'), all_w_sp2:gv('i_all_w_sp2'), living:gv('i_living'), special:gv('i_special'),
+    etf_y:gv('i_etf_y'), etf_w:gv('i_etf_w'),
+    pens_y:gv('i_pens_y'), ret_y:gv('i_ret_y'),
+    pens_w:gv('i_pens_w'), ret_w:gv('i_ret_w'),
+    etf_yj:gv('i_etf_yj'), etf_sy:gv('i_etf_sy'),
+    loan_principals:loans.map(function(l){return {id:l.id,amt:parseFloat((document.getElementById('lp_'+l.id)||{}).value)||0};})
+  };
+  persist();
+  showToast(y+'년 '+parseInt(m)+'월 저장 완료! 💾');
+}
+
+// ═══════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════
+function renderSettings(){
+  sv('s_sal_y',state.settings.sal_y);
+  sv('s_sal_w',state.settings.sal_w);
+  renderAcademyList('yj');
+  renderAcademyList('sy');
+  renderLoanList();
+}
+
+function renderAcademyList(child){
+  var acs=state.settings['academies_'+child]||[];
+  var el=document.getElementById(child+'-academy-list');
+  if(!acs.length){el.innerHTML='<div class="empty-n">등록된 학원이 없습니다</div>';return;}
+  el.innerHTML=acs.map(function(ac){
+    return '<div class="sa-item"><span class="sa-name">'+ac.name+'</span>'+
+      '<button class="btn btn-d btn-xs" onclick="deleteAcademy(\''+child+'\',\''+ac.id+'\')">삭제</button></div>';
+  }).join('');
+}
+
+function addAcademy(child){
+  var inp=document.getElementById(child+'_new_ac');
+  var name=inp.value.trim();
+  if(!name){showToast('학원 이름을 입력해주세요');return;}
+  if(!state.settings['academies_'+child]) state.settings['academies_'+child]=[];
+  state.settings['academies_'+child].push({id:'A'+Date.now(),name:name});
+  inp.value='';
+  persist(); renderAcademyList(child); showToast('"'+name+'" 추가 완료');
+}
+
+function deleteAcademy(child,id){
+  if(!confirm('이 학원을 삭제하시겠습니까?')) return;
+  state.settings['academies_'+child]=state.settings['academies_'+child].filter(function(a){return a.id!==id;});
+  persist(); renderAcademyList(child); showToast('삭제되었습니다');
+}
+
+function renderLoanList(){
+  var loans=state.settings.loans||[], el=document.getElementById('loansList');
+  if(!loans.length){el.innerHTML='<div class="empty-n">등록된 대출 계좌가 없습니다</div>';return;}
+  el.innerHTML=loans.map(function(l){
+    return '<div class="li"><div><div class="li-name">'+l.name+'</div><div class="li-detail">잔액 '+WW(l.balance)+'만원 · 연이율 '+l.rate+'% · 월 이자 '+W(loanMoInt(l))+'</div></div>'+
+      '<button class="btn btn-d btn-sm" onclick="deleteLoan(\''+l.id+'\')">삭제</button></div>';
+  }).join('');
+}
+
+function saveSettings(){
+  state.settings.sal_y=parseFloat(document.getElementById('s_sal_y').value)||0;
+  state.settings.sal_w=parseFloat(document.getElementById('s_sal_w').value)||0;
+  persist(); showToast('설정 저장 완료 ✅');
+}
+
+function addLoan(){
+  var name=document.getElementById('nl_name').value.trim();
+  var bal=parseFloat(document.getElementById('nl_bal').value)||0;
+  var rate=parseFloat(document.getElementById('nl_rate').value)||0;
+  if(!name||!bal||!rate){showToast('계좌명, 잔액, 금리를 모두 입력해주세요');return;}
+  if(!state.settings.loans) state.settings.loans=[];
+  state.settings.loans.push({id:'L'+Date.now(),name,balance:bal,rate});
+  ['nl_name','nl_bal','nl_rate'].forEach(function(id){document.getElementById(id).value='';});
+  persist(); renderLoanList(); showToast('"'+name+'" 대출 추가 완료');
+}
+
+function deleteLoan(id){
+  if(!confirm('이 대출 계좌를 삭제하시겠습니까?')) return;
+  state.settings.loans=state.settings.loans.filter(function(l){return l.id!==id;});
+  persist(); renderLoanList(); showToast('삭제되었습니다');
+}
+
+function resetAll(){
+  if(!confirm('모든 데이터를 초기화하시겠습니까?\n되돌릴 수 없습니다.')) return;
+  state={settings:{sal_y:0,sal_w:0,loans:[],academies_yj:[],academies_sy:[]},months:{}};
+  persist(); renderSettings(); showToast('초기화 완료');
+}
+
+// ═══════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════
+var toastTimer;
+function showToast(msg){
+  var el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.classList.remove('show');},2800);
+}
+
+// ═══════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════
+(async function(){
+  await hydrate();
+  renderDashboard();
+})();
+</script>
+</body>
+</html>
